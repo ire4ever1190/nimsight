@@ -18,10 +18,9 @@ function dump(o)
 end
 
 function println(...)
-    -- newlines get removed for some reason
-    -- So use the unit separator
-    print(select(1, ...))
-    print("<====>")
+    -- Use a separator instead of newlines, which headless Neovim may remove.
+    -- Write directly because Neovim 0.13's print() adds its own newlines.
+    io.stdout:write(table.concat({...}, "\t"), "<====>")
 end
 
 -- Load the tests.
@@ -144,7 +143,8 @@ end, {})
 
 -- Prints the location the code will jump to
 register_cmd("Def", function(opts)
-    local args = vim.lsp.util.make_position_params()
+    local client = vim.lsp.get_clients({ bufnr = 0 })[1]
+    local args = vim.lsp.util.make_position_params(0, client.offset_encoding)
     vim.lsp.buf_request_all(0, "textDocument/definition", args, function(result)
         local range = result[1].result.range
         println(string.format("%s:%s %s:%s", range.start.line, range.start.character, range["end"].line,
